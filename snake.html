@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>Snake</title>
+  <style>
+    body { background:#111; color:white; font-family:Arial; }
+    .nav { background:#222; padding:10px; }
+    .nav a { color:white; margin-right:15px; text-decoration:none; }
+    #ping { padding:10px; font-size:20px; color:#0f0; }
+
+    .btn {
+      width:150px;
+      height:120px;
+      font-size:40px;
+      margin:10px;
+      background:#fff;
+      border:2px solid #000;
+      display:inline-flex;
+      justify-content:center;
+      align-items:center;
+      user-select:none;
+      touch-action:none;
+    }
+    .btn:active { background:#ccc; }
+  </style>
+</head>
+<body>
+
+<div class="nav">
+  <a href="/">Home</a>
+  <a href="/snake.html">Snake</a>
+  <a href="/flappy.html">Flappy Bird</a>
+</div>
+
+<div id="ping">Ping: calculating...</div>
+
+<script>
+  async function updatePing() {
+    const start = performance.now();
+    try {
+      await fetch(window.location.href, { method: "HEAD" });
+      const end = performance.now();
+      document.getElementById("ping").innerText =
+        "Ping: " + Math.round(end - start) + " ms";
+    } catch {
+      document.getElementById("ping").innerText = "Ping: error";
+    }
+  }
+  setInterval(updatePing, 1000);
+  updatePing();
+</script>
+
+<h1>Snake</h1>
+
+<div id="snakeScore" style="font-size:24px;text-align:center;height:30px;">
+  Score: 0
+</div>
+
+<div id="status" style="font-size:24px;color:red;text-align:center;height:30px;"></div>
+
+<canvas id="game" width="300" height="300"
+  style="border:2px solid black;background:#111;display:block;margin:0 auto;"></canvas>
+
+<div style="margin-top:20px; text-align:center;">
+  <div class="btn" ontouchstart="setDir('UP')">⬆️</div><br>
+  <div class="btn" ontouchstart="setDir('LEFT')">⬅️</div>
+  <div class="btn" ontouchstart="setDir('DOWN')">⬇️</div>
+  <div class="btn" ontouchstart="setDir('RIGHT')">➡️</div>
+</div>
+
+<script>
+  const canvas = document.getElementById("game");
+  const ctx = canvas.getContext("2d");
+  const statusEl = document.getElementById("status");
+
+  const box = 15;
+  let snake = [{ x: 10 * box, y: 10 * box }];
+  let direction = "RIGHT";
+  let nextDirection = "RIGHT";
+  let gameOverFlag = false;
+  let score = 0;
+
+  function setDir(dir) {
+    if (!gameOverFlag) nextDirection = dir;
+  }
+
+  document.addEventListener("keydown", e => {
+    if (e.key === "ArrowUp") nextDirection = "UP";
+    if (e.key === "ArrowDown") nextDirection = "DOWN";
+    if (e.key === "ArrowLeft") nextDirection = "LEFT";
+    if (e.key === "ArrowRight") nextDirection = "RIGHT";
+  });
+
+  let food = {
+    x: Math.floor(Math.random() * 20) * box,
+    y: Math.floor(Math.random() * 20) * box
+  };
+
+  function resetFood() {
+    food = {
+      x: Math.floor(Math.random() * 20) * box,
+      y: Math.floor(Math.random() * 20) * box
+    };
+  }
+
+  function gameOver() {
+    gameOverFlag = true;
+    statusEl.innerText = "Game Over!";
+    setTimeout(() => location.reload(), 1500);
+  }
+
+  function update() {
+    if (gameOverFlag) return;
+
+    if (nextDirection === "UP" && direction !== "DOWN") direction = "UP";
+    if (nextDirection === "DOWN" && direction !== "UP") direction = "DOWN";
+    if (nextDirection === "LEFT" && direction !== "RIGHT") direction = "LEFT";
+    if (nextDirection === "RIGHT" && direction !== "LEFT") direction = "RIGHT";
+
+    let head = { ...snake[0] };
+
+    if (direction === "UP") head.y -= box;
+    if (direction === "DOWN") head.y += box;
+    if (direction === "LEFT") head.x -= box;
+    if (direction === "RIGHT") head.x += box;
+
+    if (head.x < 0 || head.x >= 300 || head.y < 0 || head.y >= 300) return gameOver();
+
+    if (head.x === food.x && head.y === food.y) {
+      resetFood();
+      score++;
+      document.getElementById("snakeScore").innerText = "Score: " + score;
+    } else {
+      snake.pop();
+    }
+
+    for (let i = 1; i < snake.length; i++) {
+      if (head.x === snake[i].x && head.y === snake[i].y) return gameOver();
+    }
+
+    snake.unshift(head);
+  }
+
+  function draw() {
+    ctx.fillStyle = "#111";
+    ctx.fillRect(0, 0, 300, 300);
+
+    ctx.fillStyle = "lime";
+    snake.forEach(p => ctx.fillRect(p.x, p.y, box, box));
+
+    ctx.fillStyle = "red";
+    ctx.fillRect(food.x, food.y, box, box);
+  }
+
+  let lastTime = 0;
+  const step = 120;
+
+  function loop(t) {
+    if (!lastTime) lastTime = t;
+    if (t - lastTime >= step) {
+      update();
+      lastTime = t;
+    }
+    draw();
+    requestAnimationFrame(loop);
+  }
+
+  requestAnimationFrame(loop);
+</script>
+
+</body>
+</html>
